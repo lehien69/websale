@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đặt hàng trực tuyến</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="shop-page">
+    <header class="shop-header">
+      <a class="shop-logo" href="/shop" aria-label="Trang đặt hàng">
+        <span class="brand-mark">S</span>
+        <strong id="shopHeaderName">Online POS</strong>
+      </a>
+    </header>
+
+    <main class="shop-main">
+      <section id="shopBrowseView" class="shop-view active">
+        <section class="shop-hero">
+          <div>
+            <p id="shopHeroEyebrow" class="eyebrow">Đặt hàng online</p>
+            <h1 id="shopHeroTitle">Chọn món yêu thích, cửa hàng sẽ xác nhận ngay.</h1>
+            <p id="shopHeroSubtitle">Giỏ hàng được cập nhật realtime, đơn sau khi đặt sẽ gửi trực tiếp về hệ thống bán hàng.</p>
+          </div>
+        </section>
+
+        <section class="shop-layout">
+          <div>
+            <div class="shop-toolbar">
+              <div>
+                <h2>Sản phẩm</h2>
+                <span id="shopProductCount">Đang tải...</span>
+              </div>
+              <form class="shop-search" role="search">
+                <label class="visually-hidden" for="shopSearch">Tìm sản phẩm</label>
+                <input id="shopSearch" type="search" placeholder="Tìm sản phẩm..." autocomplete="off" />
+                <button type="button" id="clearShopSearch" aria-label="Xóa tìm kiếm">Xóa</button>
+              </form>
+            </div>
+            <div id="shopProductGrid" class="shop-product-grid"></div>
+          </div>
+
+          <aside id="shopCartPanel" class="shop-cart panel">
+            <div class="panel-title">
+              <h3>Giỏ hàng</h3>
+              <span id="shopCartBadge">0 món</span>
+            </div>
+            <div id="shopCartItems" class="cart-list"></div>
+            <p class="cart-total">Tổng cộng <strong id="shopCartTotal">0 đ</strong></p>
+            <button id="confirmCheckoutButton" type="button" disabled>Xác nhận mua hàng</button>
+          </aside>
+        </section>
+      </section>
+
+      <section id="shopCheckoutView" class="shop-view">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Xác nhận đơn hàng</p>
+            <h2>Thông tin mua hàng</h2>
+            <p>Kiểm tra giỏ hàng, nhập thông tin nhận hàng và hoàn tất đơn.</p>
+          </div>
+          <button id="backToProducts" type="button" class="secondary-button">Chọn thêm sản phẩm</button>
+        </div>
+        <div class="checkout-layout">
+          <aside class="panel">
+            <div class="panel-title">
+              <h3>Đơn hàng</h3>
+              <span id="checkoutCartBadge">0 món</span>
+            </div>
+            <div id="checkoutCartItems" class="cart-list"></div>
+            <p class="cart-total">Tổng cộng <strong id="checkoutCartTotal">0 đ</strong></p>
+          </aside>
+          <form id="shopCheckoutForm" class="panel stack-form">
+            <label>
+              <span class="label-text">Họ tên <span class="required">*</span></span>
+              <input name="fullname" placeholder="Nguyễn Văn A" required />
+            </label>
+            <label>
+              <span class="label-text">Điện thoại <span class="required">*</span></span>
+              <input name="phone" inputmode="numeric" pattern="[0-9]*" placeholder="090..." required data-phone-input />
+            </label>
+            <label>
+              <span class="label-text">Địa chỉ nhận hàng <span class="required">*</span></span>
+              <input name="address" placeholder="Số nhà, phường, quận" required />
+            </label>
+            <label>
+              Ghi chú
+              <input name="note" placeholder="Thời gian giao, lưu ý thêm..." />
+            </label>
+            <fieldset class="payment-card-fieldset">
+              <span class="label-text">Phương thức thanh toán <span class="required">*</span></span>
+              <div id="shopPaymentCards" class="payment-card-grid"></div>
+            </fieldset>
+            <div id="bankTransferBox" class="bank-transfer-box" hidden>
+              <strong>Thông tin chuyển khoản</strong>
+              <dl>
+                <div>
+                  <dt>Ngân hàng</dt>
+                  <dd id="transferBankName">Chưa cấu hình</dd>
+                </div>
+                <div>
+                  <dt>Số tài khoản</dt>
+                  <dd id="transferAccountNumber">Chưa cấu hình</dd>
+                </div>
+                <div>
+                  <dt>Chủ tài khoản</dt>
+                  <dd id="transferAccountName">Chưa cấu hình</dd>
+                </div>
+              </dl>
+              <p id="transferNote"></p>
+              <label>
+                Ảnh chuyển khoản thành công
+                <input id="paymentProofFile" type="file" accept="image/*" />
+              </label>
+              <p id="paymentProofMessage" class="message"></p>
+            </div>
+            <button id="shopSubmitOrder" type="submit" disabled>Chọn sản phẩm để đặt hàng</button>
+            <p id="shopCheckoutMessage" class="message" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="orderSuccessDialog" class="success-dialog">
+      <div>
+        <p class="eyebrow">Đặt hàng thành công</p>
+        <h2>Cảm ơn bạn đã đặt hàng.</h2>
+        <p id="orderSuccessText"></p>
+        <button id="closeSuccessDialog" type="button">Tiếp tục mua hàng</button>
+      </div>
+    </dialog>
+
+    <button id="mobileCartButton" class="mobile-cart-button" type="button" hidden>
+      Xác nhận mua hàng
+    </button>
+
+    <script src="/shop.js"></script>
+  </body>
+</html>

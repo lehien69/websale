@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cửa hàng trực tuyến</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">S</span>
+          <div>
+            <p>Cửa hàng</p>
+            <strong>Online POS</strong>
+          </div>
+        </div>
+
+        <nav class="side-nav" aria-label="Menu chính">
+          <button class="active" type="button" data-view="sell">Bán hàng</button>
+          <button type="button" data-view="orders">Đơn hàng</button>
+          <button type="button" data-view="products">Hàng hóa</button>
+          <button type="button" data-view="reports">Báo cáo</button>
+          <div class="nav-dropdown">
+            <button type="button" data-settings-toggle aria-expanded="false">Cài đặt</button>
+            <div class="nav-submenu">
+              <button type="button" data-view="storefront-settings">Cửa hàng trực tuyến</button>
+              <button type="button" data-view="payment-settings">Phương thức thanh toán</button>
+            </div>
+          </div>
+        </nav>
+
+        <div class="sidebar-note">
+          <span>PosApp</span>
+          <p>Đơn hàng từ website sẽ được gửi sang PosApp sau khi tạo.</p>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="page-top">
+          <div>
+            <p class="eyebrow">Quản lý bán hàng</p>
+            <h1 id="pageTitle">Bán hàng</h1>
+          </div>
+          <div class="live-status" aria-live="polite">
+            <span class="live-dot"></span>
+            <span id="syncStatus">Dữ liệu đang đồng bộ</span>
+          </div>
+        </header>
+
+        <section id="sell" class="view active" data-view-panel="sell">
+          <div class="section-heading">
+            <div>
+              <h2>Lên đơn nhanh</h2>
+              <p>Chọn sản phẩm, nhập thông tin khách và gửi đơn sang PosApp.</p>
+            </div>
+          </div>
+          <div class="sell-layout">
+            <div>
+              <div id="productGrid" class="product-grid"></div>
+            </div>
+            <aside class="panel cart-panel">
+              <div class="panel-title">
+                <h3>Giỏ hàng</h3>
+                <span id="cartBadge">0 món</span>
+              </div>
+              <div id="cartItems" class="cart-list"></div>
+              <p class="cart-total">Tổng cộng <strong id="cartTotal">0 đ</strong></p>
+              <form id="checkoutForm" class="stack-form">
+                <label>
+                  <span class="label-text">Họ tên <span class="required">*</span></span>
+                  <input name="fullname" placeholder="Nguyễn Văn A" required />
+                </label>
+                <label>
+                  <span class="label-text">Điện thoại <span class="required">*</span></span>
+                  <input name="phone" inputmode="numeric" pattern="[0-9]*" placeholder="090..." required data-phone-input />
+                </label>
+                <label>
+                  Địa chỉ
+                  <input name="address" placeholder="Số nhà, phường, quận" />
+                </label>
+                <label>
+                  <span class="label-text">Phương thức thanh toán <span class="required">*</span></span>
+                  <select name="paymentMethod" required>
+                    <option value="cash">Tiền mặt</option>
+                    <option value="transfer">Chuyển khoản</option>
+                    <option value="cod">COD</option>
+                  </select>
+                </label>
+                <button id="submitOrderButton" type="submit" disabled>Chọn sản phẩm để tạo đơn</button>
+                <p id="checkoutMessage" class="message"></p>
+              </form>
+            </aside>
+          </div>
+        </section>
+
+        <section id="products" class="view" data-view-panel="products">
+          <div class="section-heading">
+            <div>
+              <h2>Hàng hóa</h2>
+              <p>Tạo sản phẩm riêng hoặc đồng bộ danh sách hàng hóa từ PosApp về website để bán.</p>
+            </div>
+            <div class="action-row">
+              <button id="syncPosAppProducts" type="button">Đồng bộ từ PosApp</button>
+            </div>
+          </div>
+          <div class="admin-layout">
+            <form id="productForm" class="panel stack-form">
+              <input name="id" type="hidden" />
+              <label>
+                <span class="label-text">Tên sản phẩm <span class="required">*</span></span>
+                <input name="name" required />
+              </label>
+              <label>
+                Nhóm hàng
+                <input name="category" placeholder="Đồ uống, bánh, combo..." />
+              </label>
+              <div class="two-cols">
+                <label>
+                  <span class="label-text">Giá bán <span class="required">*</span></span>
+                  <input name="price" type="number" min="0" step="1000" required />
+                </label>
+                <label>
+                  <span class="label-text">Giá vốn <span class="required">*</span></span>
+                  <input name="cost" type="number" min="0" step="1000" required />
+                </label>
+              </div>
+              <div class="two-cols">
+                <label>
+                  Tồn kho
+                  <input name="stock" type="number" min="0" step="1" value="0" />
+                </label>
+                <label>
+                  Mã sản phẩm PosApp
+                  <input name="posProductId" placeholder="Để trống sẽ dùng mã mặc định" />
+                </label>
+              </div>
+              <label>
+                Ảnh sản phẩm
+                <input name="image" placeholder="https://..." />
+              </label>
+            <button type="submit">Lưu sản phẩm</button>
+            <p id="productMessage" class="message"></p>
+            <p id="syncProductMessage" class="message"></p>
+          </form>
+            <div class="panel table-panel">
+              <div class="panel-title">
+                <h3>Danh sách hàng hóa</h3>
+                <span id="productCount">0 sản phẩm</span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sản phẩm</th>
+                    <th>Giá bán</th>
+                    <th>Giá vốn</th>
+                    <th>Tồn kho</th>
+                    <th>Nguồn</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="productRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="orders" class="view" data-view-panel="orders">
+          <div class="section-heading">
+            <div>
+              <h2>Danh sách đơn hàng</h2>
+              <p>Theo dõi trạng thái gửi sang PosApp, doanh thu và lợi nhuận từng đơn.</p>
+            </div>
+          </div>
+          <div id="orderList" class="orders"></div>
+        </section>
+
+        <section id="reports" class="view" data-view-panel="reports">
+          <div class="section-heading">
+            <div>
+              <h2>Báo cáo</h2>
+              <p>Tổng quan doanh thu, số đơn và lợi nhuận theo ngày, tuần, tháng.</p>
+            </div>
+            <div class="segmented">
+              <button data-period="day" type="button" class="active">Ngày</button>
+              <button data-period="week" type="button">Tuần</button>
+              <button data-period="month" type="button">Tháng</button>
+            </div>
+          </div>
+          <div class="metrics">
+            <article>
+              <span>Doanh thu</span>
+              <strong id="metricRevenue">0 đ</strong>
+            </article>
+            <article>
+              <span>Đơn hàng</span>
+              <strong id="metricOrders">0</strong>
+            </article>
+            <article>
+              <span>Lợi nhuận</span>
+              <strong id="metricProfit">0 đ</strong>
+            </article>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="salesChart" width="1100" height="360"></canvas>
+          </div>
+        </section>
+
+        <section id="storefront-settings" class="view" data-view-panel="storefront-settings">
+          <div class="section-heading">
+            <div>
+              <h2>Cửa hàng trực tuyến</h2>
+              <p>Thiết lập thông tin hiển thị trên trang đặt hàng dành cho end user.</p>
+            </div>
+            <a class="text-link" href="/shop" target="_blank" rel="noreferrer">Mở trang khách</a>
+          </div>
+          <div class="settings-layout">
+            <form id="storefrontSettingsForm" class="panel stack-form">
+              <label>
+                <span class="label-text">Tên cửa hàng <span class="required">*</span></span>
+                <input name="shopName" required />
+              </label>
+              <label>
+                <span class="label-text">Tên miền trang khách <span class="required">*</span></span>
+                <input name="storefrontDomain" required placeholder="https://shop.example.com" />
+              </label>
+              <label>
+                Ảnh banner shop từ link
+                <input name="bannerImage" placeholder="https://..." />
+              </label>
+              <label>
+                Tải ảnh banner từ máy
+                <input id="bannerImageFile" type="file" accept="image/*" />
+              </label>
+              <label>
+                Nhãn nhỏ trên banner
+                <input name="heroEyebrow" placeholder="Đặt hàng online" />
+              </label>
+              <label>
+                <span class="label-text">Tiêu đề banner <span class="required">*</span></span>
+                <input name="heroTitle" required />
+              </label>
+              <label>
+                Mô tả banner
+                <input name="heroSubtitle" />
+              </label>
+              <button type="submit">Lưu cửa hàng trực tuyến</button>
+              <p id="storefrontSettingsMessage" class="message"></p>
+            </form>
+
+            <div class="panel storefront-preview">
+              <div id="settingsBannerPreview" class="settings-banner-preview">
+                <div>
+                  <span id="settingsPreviewEyebrow">Đặt hàng online</span>
+                  <strong id="settingsPreviewTitle">Chọn món yêu thích, cửa hàng sẽ xác nhận ngay.</strong>
+                  <p id="settingsPreviewSubtitle">Giỏ hàng được cập nhật realtime.</p>
+                </div>
+              </div>
+              <div class="preview-row">
+                <span>Đường dẫn khách hàng</span>
+                <a id="settingsPreviewDomain" href="/shop" target="_blank" rel="noreferrer">/shop</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="payment-settings" class="view" data-view-panel="payment-settings">
+          <div class="section-heading">
+            <div>
+              <h2>Phương thức thanh toán</h2>
+              <p>Chọn các phương thức sẽ hiển thị trên trang khách và cấu hình thông tin chuyển khoản.</p>
+            </div>
+          </div>
+          <form id="paymentSettingsForm" class="panel stack-form settings-narrow">
+            <fieldset class="settings-fieldset">
+              <legend>Phương thức thanh toán trên trang khách</legend>
+              <label class="check-row">
+                <input name="paymentCashEnabled" type="checkbox" />
+                <span>Tiền mặt</span>
+              </label>
+              <label class="check-row">
+                <input name="paymentCodEnabled" type="checkbox" />
+                <span>COD</span>
+              </label>
+              <label class="check-row">
+                <input name="paymentTransferEnabled" type="checkbox" />
+                <span>Chuyển khoản</span>
+              </label>
+              <div class="transfer-settings">
+                <label>
+                  Ngân hàng
+                  <input name="transferBankName" placeholder="VD: Vietcombank" />
+                </label>
+                <label>
+                  Số tài khoản
+                  <input name="transferAccountNumber" inputmode="numeric" placeholder="Số tài khoản nhận tiền" />
+                </label>
+                <label>
+                  Chủ tài khoản
+                  <input name="transferAccountName" placeholder="Tên chủ tài khoản" />
+                </label>
+                <label>
+                  Hướng dẫn chuyển khoản
+                  <input name="transferNote" placeholder="Nội dung chuyển khoản, lưu ý..." />
+                </label>
+              </div>
+            </fieldset>
+            <button type="submit">Lưu phương thức thanh toán</button>
+            <p id="paymentSettingsMessage" class="message"></p>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

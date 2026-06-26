@@ -1,0 +1,20 @@
+{
+  "name": "c-i-cho-tao-node",
+  "version": "1.0.0",
+  "description": "Website ban hang Node.js tich hop PosApp API",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "zod": "^4.4.3"
+  }
+}
