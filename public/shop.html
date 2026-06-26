@@ -31,13 +31,21 @@
                 <h2>Sản phẩm</h2>
                 <span id="shopProductCount">Đang tải...</span>
               </div>
-              <form class="shop-search" role="search">
-                <label class="visually-hidden" for="shopSearch">Tìm sản phẩm</label>
-                <input id="shopSearch" type="search" placeholder="Tìm sản phẩm..." autocomplete="off" />
-                <button type="button" id="clearShopSearch" aria-label="Xóa tìm kiếm">Xóa</button>
-              </form>
+              <div class="shop-toolbar-controls">
+                <label class="compact-filter shop-category-filter">
+                  <span class="visually-hidden">Nhóm hàng</span>
+                  <select id="shopCategoryFilter">
+                    <option value="">Tất cả nhóm</option>
+                  </select>
+                </label>
+                <form class="shop-search" role="search">
+                  <label class="visually-hidden" for="shopSearch">Tìm sản phẩm</label>
+                  <input id="shopSearch" type="search" placeholder="Tìm sản phẩm..." autocomplete="off" />
+                  <button type="button" id="clearShopSearch" aria-label="Xóa tìm kiếm">Xóa</button>
+                </form>
+              </div>
             </div>
-            <div id="shopProductGrid" class="shop-product-grid"></div>
+            <div id="shopProductGrid" class="shop-product-groups"></div>
           </div>
 
           <aside id="shopCartPanel" class="shop-cart panel">

@@ -9,24 +9,29 @@
   <body>
     <div class="app-shell">
       <aside class="sidebar">
-        <div class="brand">
-          <span class="brand-mark">S</span>
-          <div>
-            <p>Cửa hàng</p>
-            <strong>Online POS</strong>
+        <div class="sidebar-head">
+          <div class="brand">
+            <span class="brand-mark">S</span>
+            <div class="brand-copy">
+              <p>Cửa hàng</p>
+              <strong>Online POS</strong>
+            </div>
           </div>
+          <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Thu gọn menu" aria-pressed="false">
+            <span data-sidebar-toggle-icon>‹</span>
+          </button>
         </div>
 
         <nav class="side-nav" aria-label="Menu chính">
-          <button class="active" type="button" data-view="sell">Bán hàng</button>
-          <button type="button" data-view="orders">Đơn hàng</button>
-          <button type="button" data-view="products">Hàng hóa</button>
-          <button type="button" data-view="reports">Báo cáo</button>
+          <button class="active" type="button" data-view="sell"><span class="nav-icon">$</span><span class="nav-label">Bán hàng</span></button>
+          <button type="button" data-view="orders"><span class="nav-icon">≡</span><span class="nav-label">Đơn hàng</span></button>
+          <button type="button" data-view="products"><span class="nav-icon">▦</span><span class="nav-label">Hàng hóa</span></button>
+          <button type="button" data-view="reports"><span class="nav-icon">%</span><span class="nav-label">Báo cáo</span></button>
           <div class="nav-dropdown">
-            <button type="button" data-settings-toggle aria-expanded="false">Cài đặt</button>
+            <button type="button" data-settings-toggle aria-expanded="false"><span class="nav-icon">⚙</span><span class="nav-label">Cài đặt</span></button>
             <div class="nav-submenu">
-              <button type="button" data-view="storefront-settings">Cửa hàng trực tuyến</button>
-              <button type="button" data-view="payment-settings">Phương thức thanh toán</button>
+              <button type="button" data-view="storefront-settings"><span class="nav-icon">↗</span><span class="nav-label">Cửa hàng trực tuyến</span></button>
+              <button type="button" data-view="payment-settings"><span class="nav-icon">₫</span><span class="nav-label">Phương thức thanh toán</span></button>
             </div>
           </div>
         </nav>
@@ -55,6 +60,12 @@
               <h2>Lên đơn nhanh</h2>
               <p>Chọn sản phẩm, nhập thông tin khách và gửi đơn sang PosApp.</p>
             </div>
+            <label class="compact-filter">
+              <span>Nhóm hàng</span>
+              <select id="sellCategoryFilter">
+                <option value="">Tất cả nhóm</option>
+              </select>
+            </label>
           </div>
           <div class="sell-layout">
             <div>
@@ -99,13 +110,51 @@
           <div class="section-heading">
             <div>
               <h2>Hàng hóa</h2>
-              <p>Tạo sản phẩm riêng hoặc đồng bộ danh sách hàng hóa từ PosApp về website để bán.</p>
+              <p>Quản lý danh sách hàng hóa đang bán trên website.</p>
             </div>
             <div class="action-row">
+              <button id="newProductButton" type="button">Thêm hàng hóa</button>
               <button id="syncPosAppProducts" type="button">Đồng bộ từ PosApp</button>
             </div>
           </div>
-          <div class="admin-layout">
+            <p id="syncProductMessage" class="message"></p>
+          <div class="panel table-panel product-list-panel">
+            <div class="panel-title">
+              <h3>Danh sách hàng hóa</h3>
+              <span id="productCount">0 sản phẩm</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th>Nhóm hàng</th>
+                  <th>Giá bán</th>
+                  <th>Giá vốn</th>
+                  <th>Tồn kho</th>
+                  <th>ĐVT</th>
+                  <th>Nguồn</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="productRows"></tbody>
+            </table>
+            <div class="pagination-bar">
+              <button id="prevProductPage" type="button">Trước</button>
+              <span id="productPageInfo">Trang 1/1</span>
+              <button id="nextProductPage" type="button">Sau</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="product-detail" class="view" data-view-panel="product-detail">
+          <div class="section-heading">
+            <div>
+              <h2 id="productDetailTitle">Thêm hàng hóa</h2>
+              <p>Nhập thông tin hàng hóa để bán trên website và gửi đơn sang PosApp.</p>
+            </div>
+            <button id="cancelProductEdit" type="button" class="secondary-button">Quay lại danh sách</button>
+          </div>
+          <div class="product-detail-layout">
             <form id="productForm" class="panel stack-form">
               <input name="id" type="hidden" />
               <label>
@@ -114,8 +163,9 @@
               </label>
               <label>
                 Nhóm hàng
-                <input name="category" placeholder="Đồ uống, bánh, combo..." />
+                <input name="category" placeholder="Đồ uống, bánh, combo..." list="categoryOptions" />
               </label>
+              <datalist id="categoryOptions"></datalist>
               <div class="two-cols">
                 <label>
                   <span class="label-text">Giá bán <span class="required">*</span></span>
@@ -132,37 +182,28 @@
                   <input name="stock" type="number" min="0" step="1" value="0" />
                 </label>
                 <label>
+                  Đơn vị tính
+                  <input name="unitName" placeholder="cái, ly, hộp..." list="unitOptions" />
+                </label>
+              </div>
+              <datalist id="unitOptions"></datalist>
+              <div class="two-cols">
+                <label>
                   Mã sản phẩm PosApp
                   <input name="posProductId" placeholder="Để trống sẽ dùng mã mặc định" />
+                </label>
+                <label>
+                  Mã đơn vị PosApp
+                  <input name="unitId" type="number" min="0" step="1" placeholder="Nếu có" />
                 </label>
               </div>
               <label>
                 Ảnh sản phẩm
                 <input name="image" placeholder="https://..." />
               </label>
-            <button type="submit">Lưu sản phẩm</button>
-            <p id="productMessage" class="message"></p>
-            <p id="syncProductMessage" class="message"></p>
-          </form>
-            <div class="panel table-panel">
-              <div class="panel-title">
-                <h3>Danh sách hàng hóa</h3>
-                <span id="productCount">0 sản phẩm</span>
-              </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Sản phẩm</th>
-                    <th>Giá bán</th>
-                    <th>Giá vốn</th>
-                    <th>Tồn kho</th>
-                    <th>Nguồn</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="productRows"></tbody>
-              </table>
-            </div>
+              <button type="submit">Lưu sản phẩm</button>
+              <p id="productMessage" class="message"></p>
+            </form>
           </div>
         </section>
 

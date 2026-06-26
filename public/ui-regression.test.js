@@ -52,7 +52,10 @@ test("data refresh failures do not block the UI flow", () => {
 });
 
 test("sidebar keeps orders directly below sales", () => {
-  assert.match(indexHtml, /data-view="sell">Bán hàng<\/button>\s*<button type="button" data-view="orders">Đơn hàng<\/button>/);
+  assert.match(
+    indexHtml,
+    /data-view="sell"[\s\S]*?<span class="nav-label">Bán hàng<\/span><\/button>\s*<button type="button" data-view="orders"[\s\S]*?<span class="nav-label">Đơn hàng<\/span><\/button>/,
+  );
   assert.doesNotMatch(indexHtml, /Danh sách đơn hàng<\/button>/);
 });
 
@@ -60,6 +63,61 @@ test("products can be synced from PosApp", () => {
   assert.match(indexHtml, /id="syncPosAppProducts"/);
   assert.match(appJs, /\/api\/products\/sync-posapp/);
   assert.match(appJs, /source-pill/);
+  assert.match(appJs, /deactivated/);
+  assert.match(storeJs, /syncedPosProductIds/);
+  assert.match(storeJs, /active: false/);
+  assert.match(storeJs, /data\.products = data\.products\.map/);
+});
+
+test("admin sidebar can collapse to icon-only mode", () => {
+  assert.match(indexHtml, /id="sidebarToggle"/);
+  assert.match(indexHtml, /class="nav-icon"/);
+  assert.match(indexHtml, /class="nav-label"/);
+  assert.match(appJs, /applySidebarState/);
+  assert.match(appJs, /sidebarCollapsed/);
+  assert.match(appJs, /closest\("\[data-view\]"\)/);
+  assert.match(appJs, /closest\("\[data-add\]"\)/);
+  assert.match(appJs, /applySidebarState\(false\)/);
+  assert.match(stylesCss, /sidebar-collapsed/);
+});
+
+test("product management supports create flow, unit names, category choices, and pagination", () => {
+  assert.match(indexHtml, /id="newProductButton"[^>]*>Thêm hàng hóa<\/button>/);
+  assert.match(indexHtml, /id="product-detail" class="view" data-view-panel="product-detail"/);
+  assert.match(indexHtml, /id="cancelProductEdit"/);
+  assert.match(indexHtml, /name="unitName"/);
+  assert.match(indexHtml, /id="categoryOptions"/);
+  assert.match(indexHtml, /id="unitOptions"/);
+  assert.match(indexHtml, /id="productPageInfo"/);
+  assert.match(indexHtml, /<th>Nhóm hàng<\/th>/);
+  assert.match(appJs, /const productsPerPage = 20/);
+  assert.match(appJs, /function startNewProduct/);
+  assert.match(appJs, /showView\("product-detail"\)/);
+  assert.match(appJs, /updateProductControls/);
+  assert.match(storeJs, /unitName/);
+});
+
+test("admin and customer sales screens can filter products by category", () => {
+  assert.match(indexHtml, /id="sellCategoryFilter"/);
+  assert.match(shopHtml, /id="shopCategoryFilter"/);
+  assert.match(appJs, /selectedSellCategory/);
+  assert.match(appJs, /filteredSellProducts/);
+  assert.match(shopJs, /selectedShopCategory/);
+  assert.match(shopJs, /renderShopCategoryFilter/);
+});
+
+test("customer product list is grouped by category", () => {
+  assert.match(shopHtml, /class="shop-product-groups"/);
+  assert.match(shopJs, /shop-product-group/);
+  assert.match(shopJs, /shop-product-group-title/);
+  assert.match(shopJs, /new Map\(\)/);
+  assert.match(stylesCss, /shop-product-groups/);
+});
+
+test("PosApp product sync preserves product groups", () => {
+  assert.match(serverJs, /product\.category_name/);
+  assert.match(serverJs, /product\.group_name/);
+  assert.match(serverJs, /product\.category\?\.name/);
 });
 
 test("customer storefront is available at /shop", () => {
@@ -83,8 +141,8 @@ test("customer orders are submitted with customer source", () => {
 });
 
 test("storefront settings can be edited from the admin dashboard", () => {
-  assert.match(indexHtml, /data-settings-toggle[^>]*>Cài đặt<\/button>/);
-  assert.match(indexHtml, /data-view="storefront-settings">Cửa hàng trực tuyến<\/button>/);
+  assert.match(indexHtml, /data-settings-toggle[\s\S]*?<span class="nav-label">Cài đặt<\/span><\/button>/);
+  assert.match(indexHtml, /data-view="storefront-settings"[\s\S]*?<span class="nav-label">Cửa hàng trực tuyến<\/span><\/button>/);
   assert.match(indexHtml, /id="storefrontSettingsForm"/);
   assert.match(indexHtml, /id="bannerImageFile" type="file" accept="image\/\*"/);
   assert.match(serverJs, /\/api\/shop-settings/);
@@ -95,7 +153,7 @@ test("storefront settings can be edited from the admin dashboard", () => {
 });
 
 test("payment methods are configurable for the customer storefront", () => {
-  assert.match(indexHtml, /data-view="payment-settings">Phương thức thanh toán<\/button>/);
+  assert.match(indexHtml, /data-view="payment-settings"[\s\S]*?<span class="nav-label">Phương thức thanh toán<\/span><\/button>/);
   assert.match(indexHtml, /id="paymentSettingsForm"/);
   assert.match(indexHtml, /paymentCashEnabled/);
   assert.match(indexHtml, /paymentCodEnabled/);

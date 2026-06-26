@@ -104,6 +104,16 @@ function normalizePosAppProducts(posProducts) {
   return posProducts
     .flatMap((product) => {
       const variants = Array.isArray(product.variants) ? product.variants : [];
+      const category =
+        product.category_name ||
+        product.categoryName ||
+        product.group_name ||
+        product.groupName ||
+        product.category?.name ||
+        product.group?.name ||
+        product.product_category?.name ||
+        product.product_group?.name ||
+        "PosApp";
       return variants.map((variant) => {
         const primaryUnit = Array.isArray(variant.units)
           ? variant.units.find((unit) => unit.is_primary) || variant.units[0]
@@ -112,7 +122,7 @@ function normalizePosAppProducts(posProducts) {
 
         return {
           name: variant.name || product.name,
-          category: product.category_name || "PosApp",
+          category,
           price,
           cost: 0,
           stock: 0,

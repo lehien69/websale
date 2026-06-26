@@ -9,9 +9,13 @@ let shopSettings = {};
 let reportPeriod = "day";
 let syncTimer;
 let isSubmittingOrder = false;
+let selectedSellCategory = "";
+let productPage = 1;
+const productsPerPage = 20;
 const viewTitles = {
   sell: "Bán hàng",
   products: "Hàng hóa",
+  "product-detail": "Thêm hàng hóa",
   orders: "Đơn hàng",
   reports: "Báo cáo",
   "storefront-settings": "Cửa hàng trực tuyến",
@@ -40,6 +44,46 @@ function onlyDigits(value) {
   return String(value || "").replace(/\D/g, "");
 }
 
+function escapeHtml(value) {
+  return String(value || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function uniqueValues(items, key) {
+  return [...new Set(items.map((item) => String(item[key] || "").trim()).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, "vi"),
+  );
+}
+
+function updateProductControls() {
+  const categories = uniqueValues(products, "category");
+  const units = uniqueValues(products, "unitName");
+  if (!categories.includes(selectedSellCategory)) selectedSellCategory = "";
+
+  const sellFilter = document.querySelector("#sellCategoryFilter");
+  sellFilter.innerHTML = [
+    `<option value="">Tất cả nhóm</option>`,
+    ...categories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`),
+  ].join("");
+  sellFilter.value = selectedSellCategory;
+
+  document.querySelector("#categoryOptions").innerHTML = categories
+    .map((category) => `<option value="${escapeHtml(category)}"></option>`)
+    .join("");
+  document.querySelector("#unitOptions").innerHTML = units
+    .map((unit) => `<option value="${escapeHtml(unit)}"></option>`)
+    .join("");
+}
+
+function filteredSellProducts() {
+  if (!selectedSellCategory) return products;
+  return products.filter((product) => product.category === selectedSellCategory);
+}
+
 function paymentSettingsFromForm(form) {
   return {
     cash: {
@@ -64,11 +108,16 @@ function paymentSettingsFromForm(form) {
 function renderProducts() {
   const grid = document.querySelector("#productGrid");
   const rows = document.querySelector("#productRows");
+  const visibleSellProducts = filteredSellProducts();
+  const totalPages = Math.max(1, Math.ceil(products.length / productsPerPage));
+  productPage = Math.min(Math.max(productPage, 1), totalPages);
+  const pagedProducts = products.slice((productPage - 1) * productsPerPage, productPage * productsPerPage);
   document.querySelector("#productCount").textContent = `${products.length} sản phẩm`;
 
-  grid.innerHTML = products
-    .map(
-      (product) => `
+  grid.innerHTML = visibleSellProducts.length
+    ? visibleSellProducts
+        .map(
+          (product) => `
         <article class="product-card">
           <img src="${product.image}" alt="${product.name}" />
           <div class="product-body">
@@ -79,26 +128,32 @@ function renderProducts() {
           </div>
         </article>
       `,
-    )
-    .join("");
+        )
+        .join("")
+    : `<p class="empty">Chưa có sản phẩm trong nhóm này.</p>`;
 
-  rows.innerHTML = products
+  rows.innerHTML = pagedProducts
     .map(
       (product) => `
         <tr>
           <td>
             <strong>${product.name}</strong>
-            <small>${product.category}</small>
           </td>
+          <td>${product.category || "-"}</td>
           <td>${money(product.price)}</td>
           <td>${money(product.cost)}</td>
           <td>${product.stock}</td>
+          <td>${product.unitName || "-"}</td>
           <td><span class="source-pill ${product.source === "posapp" ? "posapp" : ""}">${product.source === "posapp" ? "PosApp" : "Local"}</span></td>
           <td><button type="button" data-edit="${product.id}">Sửa</button></td>
         </tr>
       `,
     )
     .join("");
+
+  document.querySelector("#productPageInfo").textContent = `Trang ${productPage}/${totalPages}`;
+  document.querySelector("#prevProductPage").disabled = productPage <= 1;
+  document.querySelector("#nextProductPage").disabled = productPage >= totalPages;
 }
 
 function renderCart() {
@@ -146,6 +201,16 @@ function updateSubmitOrderButton() {
   }
 }
 
+function applySidebarState(collapsed) {
+  document.body.classList.toggle("sidebar-collapsed", collapsed);
+  const button = document.querySelector("#sidebarToggle");
+  if (!button) return;
+  button.setAttribute("aria-pressed", String(collapsed));
+  button.setAttribute("aria-label", collapsed ? "Mở rộng menu" : "Thu gọn menu");
+  document.querySelector("[data-sidebar-toggle-icon]").textContent = collapsed ? "›" : "‹";
+  localStorage.setItem("sidebarCollapsed", collapsed ? "true" : "false");
+}
+
 function addToCart(productId) {
   const product = products.find((item) => item.id === productId);
   if (!product) return;
@@ -159,6 +224,7 @@ async function loadProducts() {
   const response = await fetch("/api/products");
   const payload = await response.json();
   products = payload.data || [];
+  updateProductControls();
   renderProducts();
 }
 
@@ -301,8 +367,21 @@ async function saveProduct(event) {
   }
 
   form.reset();
+  productPage = 1;
   message.textContent = `Đã lưu sản phẩm ${result.data.name}.`;
   await refreshData();
+  showView("products");
+}
+
+function startNewProduct() {
+  const form = document.querySelector("#productForm");
+  form.reset();
+  form.elements.id.value = "";
+  document.querySelector("#productDetailTitle").textContent = "Thêm hàng hóa";
+  document.querySelector("#productMessage").textContent = "";
+  showView("product-detail");
+  document.querySelector("#pageTitle").textContent = "Thêm hàng hóa";
+  form.elements.name.focus();
 }
 
 async function syncPosAppProducts() {
@@ -320,7 +399,7 @@ async function syncPosAppProducts() {
       return;
     }
 
-    message.textContent = `Đã đồng bộ ${result.data.total} hàng hóa: thêm ${result.data.created}, cập nhật ${result.data.updated}.`;
+    message.textContent = `Đã đồng bộ ${result.data.total} hàng hóa: thêm ${result.data.created}, cập nhật ${result.data.updated}, ẩn ${result.data.deactivated || 0}.`;
     await refreshData();
   } catch (error) {
     message.textContent = "Không thể kết nối PosApp để đồng bộ hàng hóa.";
@@ -430,10 +509,14 @@ function editProduct(productId) {
   const product = products.find((item) => item.id === productId);
   if (!product) return;
   const form = document.querySelector("#productForm");
+  form.reset();
   Object.entries(product).forEach(([key, value]) => {
     if (form.elements[key]) form.elements[key].value = value ?? "";
   });
-  showView("products");
+  document.querySelector("#productDetailTitle").textContent = "Sửa hàng hóa";
+  document.querySelector("#productMessage").textContent = "";
+  showView("product-detail");
+  document.querySelector("#pageTitle").textContent = "Sửa hàng hóa";
 }
 
 function drawChart(series) {
@@ -496,6 +579,9 @@ function showView(viewName) {
   settingsToggle.classList.toggle("active", isSettingsView);
   settingsToggle.setAttribute("aria-expanded", String(settingsDropdown.classList.contains("open")));
   document.querySelector("#pageTitle").textContent = viewTitles[nextView];
+  if (nextView === "product-detail" && !document.querySelector("#productForm").elements.id.value) {
+    document.querySelector("#productDetailTitle").textContent = "Thêm hàng hóa";
+  }
   if (location.hash !== `#${nextView}`) {
     history.replaceState(null, "", `#${nextView}`);
   }
@@ -528,19 +614,29 @@ async function refreshData({ silent = true } = {}) {
 }
 
 document.addEventListener("click", (event) => {
-  const addId = event.target.dataset.add;
-  const incId = event.target.dataset.inc;
-  const decId = event.target.dataset.dec;
-  const editId = event.target.dataset.edit;
-  const retryId = event.target.dataset.retry;
-  const period = event.target.dataset.period;
-  const view = event.target.dataset.view;
+  const addId = event.target.closest("[data-add]")?.dataset.add;
+  const incId = event.target.closest("[data-inc]")?.dataset.inc;
+  const decId = event.target.closest("[data-dec]")?.dataset.dec;
+  const editId = event.target.closest("[data-edit]")?.dataset.edit;
+  const retryId = event.target.closest("[data-retry]")?.dataset.retry;
+  const period = event.target.closest("[data-period]")?.dataset.period;
+  const view = event.target.closest("[data-view]")?.dataset.view;
   const settingsToggle = event.target.closest("[data-settings-toggle]");
+  const sidebarToggle = event.target.closest("#sidebarToggle");
 
+  if (sidebarToggle) {
+    applySidebarState(!document.body.classList.contains("sidebar-collapsed"));
+    return;
+  }
   if (settingsToggle) {
+    if (document.body.classList.contains("sidebar-collapsed")) {
+      applySidebarState(false);
+    }
     const dropdown = settingsToggle.closest(".nav-dropdown");
-    dropdown.classList.toggle("open");
-    settingsToggle.setAttribute("aria-expanded", String(dropdown.classList.contains("open")));
+    const shouldOpen = !dropdown.classList.contains("open");
+    dropdown.classList.toggle("open", shouldOpen);
+    settingsToggle.setAttribute("aria-expanded", String(shouldOpen));
+    return;
   }
   if (view) showView(view);
   if (addId) addToCart(addId);
@@ -565,6 +661,21 @@ document.addEventListener("input", (event) => {
   if (event.target.matches("[data-phone-input]")) {
     event.target.value = onlyDigits(event.target.value);
   }
+});
+
+document.querySelector("#sellCategoryFilter").addEventListener("change", (event) => {
+  selectedSellCategory = event.target.value;
+  renderProducts();
+});
+document.querySelector("#newProductButton").addEventListener("click", startNewProduct);
+document.querySelector("#cancelProductEdit").addEventListener("click", () => showView("products"));
+document.querySelector("#prevProductPage").addEventListener("click", () => {
+  productPage -= 1;
+  renderProducts();
+});
+document.querySelector("#nextProductPage").addEventListener("click", () => {
+  productPage += 1;
+  renderProducts();
 });
 
 document.querySelector("#bannerImageFile").addEventListener("change", async (event) => {
@@ -602,6 +713,7 @@ document.querySelector("#syncPosAppProducts").addEventListener("click", syncPosA
 document.querySelector("#storefrontSettingsForm").addEventListener("submit", saveStorefrontSettings);
 document.querySelector("#paymentSettingsForm").addEventListener("submit", savePaymentSettings);
 
+applySidebarState(localStorage.getItem("sidebarCollapsed") === "true");
 refreshData({ silent: false });
 syncTimer = setInterval(() => {
   if (document.visibilityState === "visible") {

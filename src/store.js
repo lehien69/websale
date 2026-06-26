@@ -39,6 +39,7 @@ const defaultData = {
       stock: 50,
       image: "https://images.unsplash.com/photo-1623334044303-241021148842?auto=format&fit=crop&w=900&q=80",
       posProductId: process.env.POSAPP_DEFAULT_PRODUCT_ID || "1145727",
+      unitName: "cái",
       active: true,
       createdAt: new Date().toISOString(),
     },
@@ -51,6 +52,7 @@ const defaultData = {
       stock: 40,
       image: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=900&q=80",
       posProductId: process.env.POSAPP_DEFAULT_PRODUCT_ID || "1145727",
+      unitName: "ly",
       active: true,
       createdAt: new Date().toISOString(),
     },
@@ -151,8 +153,27 @@ async function updateProduct(id, input) {
 async function upsertProductsFromPosApp(inputs) {
   const data = await readStore();
   const now = new Date().toISOString();
+  const syncedPosProductIds = new Set(inputs.map((input) => String(input.posProductId)));
   let created = 0;
   let updated = 0;
+  let deactivated = 0;
+
+  data.products = data.products.map((product) => {
+    const isPosAppProduct = product.source === "posapp" || String(product.id || "").startsWith("pos-");
+    if (!isPosAppProduct) return product;
+
+    const posProductId = String(product.posProductId || "");
+    if (product.active && (!posProductId || !syncedPosProductIds.has(posProductId))) {
+      deactivated += 1;
+    }
+
+    return {
+      ...product,
+      active: false,
+      syncedAt: now,
+      updatedAt: now,
+    };
+  });
 
   for (const input of inputs) {
     const existingIndex = data.products.findIndex(
@@ -167,6 +188,7 @@ async function upsertProductsFromPosApp(inputs) {
           cost: input.cost ?? 0,
           source: "posapp",
           syncedAt: now,
+          active: true,
         }),
       );
       created += 1;
@@ -188,7 +210,7 @@ async function upsertProductsFromPosApp(inputs) {
   }
 
   await writeStore(data);
-  return { created, updated, total: inputs.length };
+  return { created, updated, deactivated, total: inputs.length };
 }
 
 async function addOrder(order) {

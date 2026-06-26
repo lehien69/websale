@@ -12,6 +12,7 @@ let selectedPaymentMethod = "";
 let isShopSubmitting = false;
 let shopSettingsTimer;
 let shopStep = "browse";
+let selectedShopCategory = "";
 
 function shopMoney(value) {
   return shopFormatter.format(Number(value || 0));
@@ -19,6 +20,15 @@ function shopMoney(value) {
 
 function onlyDigits(value) {
   return String(value || "").replace(/\D/g, "");
+}
+
+function escapeHtml(value) {
+  return String(value || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
 
 function readImageFile(file) {
@@ -45,6 +55,23 @@ function paymentIcon(value) {
     transfer: "ATM",
     cash: "VND",
   }[value] || "PAY";
+}
+
+function shopCategories() {
+  return [...new Set(shopProducts.map((product) => String(product.category || "").trim()).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, "vi"),
+  );
+}
+
+function renderShopCategoryFilter() {
+  const categories = shopCategories();
+  if (!categories.includes(selectedShopCategory)) selectedShopCategory = "";
+  const filter = document.querySelector("#shopCategoryFilter");
+  filter.innerHTML = [
+    `<option value="">Tất cả nhóm</option>`,
+    ...categories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`),
+  ].join("");
+  filter.value = selectedShopCategory;
 }
 
 function renderPaymentMethods() {
@@ -88,8 +115,11 @@ function renderTransferInfo() {
 
 function filteredProducts() {
   const keyword = shopQuery.trim().toLowerCase();
-  if (!keyword) return shopProducts;
-  return shopProducts.filter((product) =>
+  const categoryProducts = selectedShopCategory
+    ? shopProducts.filter((product) => product.category === selectedShopCategory)
+    : shopProducts;
+  if (!keyword) return categoryProducts;
+  return categoryProducts.filter((product) =>
     [product.name, product.category].some((value) => String(value || "").toLowerCase().includes(keyword)),
   );
 }
@@ -99,10 +129,30 @@ function renderShopProducts() {
   const visibleProducts = filteredProducts();
   document.querySelector("#shopProductCount").textContent = `${visibleProducts.length} sản phẩm`;
 
-  grid.innerHTML = visibleProducts.length
-    ? visibleProducts
-        .map(
-          (product) => `
+  if (!visibleProducts.length) {
+    grid.innerHTML = `<p class="empty">Chưa có sản phẩm phù hợp.</p>`;
+    return;
+  }
+
+  const groups = visibleProducts.reduce((map, product) => {
+    const category = product.category || "Sản phẩm khác";
+    if (!map.has(category)) map.set(category, []);
+    map.get(category).push(product);
+    return map;
+  }, new Map());
+
+  grid.innerHTML = [...groups.entries()]
+    .map(
+      ([category, items]) => `
+        <section class="shop-product-group">
+          <div class="shop-product-group-title">
+            <h3>${escapeHtml(category)}</h3>
+            <span>${items.length} món</span>
+          </div>
+          <div class="shop-product-grid">
+            ${items
+              .map(
+                (product) => `
             <article class="shop-product-card">
               <img src="${product.image}" alt="${product.name}" />
               <div>
@@ -113,9 +163,13 @@ function renderShopProducts() {
               </div>
             </article>
           `,
-        )
-        .join("")
-    : `<p class="empty">Chưa có sản phẩm phù hợp.</p>`;
+              )
+              .join("")}
+          </div>
+        </section>
+      `,
+    )
+    .join("");
 }
 
 function renderShopCart() {
@@ -206,6 +260,7 @@ async function loadShopProducts() {
   const response = await fetch("/api/products");
   const payload = await response.json();
   shopProducts = payload.data || [];
+  renderShopCategoryFilter();
   renderShopProducts();
 }
 
@@ -342,6 +397,10 @@ document.addEventListener("click", (event) => {
 
 document.querySelector("#shopSearch").addEventListener("input", (event) => {
   shopQuery = event.target.value;
+  renderShopProducts();
+});
+document.querySelector("#shopCategoryFilter").addEventListener("change", (event) => {
+  selectedShopCategory = event.target.value;
   renderShopProducts();
 });
 document.querySelector("#clearShopSearch").addEventListener("click", () => {
